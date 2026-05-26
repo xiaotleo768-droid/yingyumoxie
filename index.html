@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>语文默写闯关应用</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #fff7ed, #fffbeb, #eff6ff);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(255,255,255,.9);
+      color: #64748b;
+      font-size: 14px;
+      box-shadow: 0 6px 22px rgba(15, 23, 42, .06);
+    }
+    h1 {
+      margin: 12px 0 8px;
+      font-size: clamp(34px, 5vw, 56px);
+      line-height: 1.05;
+      letter-spacing: -1px;
+    }
+    .subtitle { margin: 0; color: #64748b; font-size: 16px; }
+    button {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: .18s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+    .btn {
+      padding: 14px 18px;
+      border-radius: 18px;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary { background: #0f172a; color: #fff; }
+    .btn-white { background: rgba(255,255,255,.86); color: #0f172a; border: 1px solid rgba(226,232,240,.8); }
+    .btn-orange { background: #f97316; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .grid { display: grid; gap: 16px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+    .home-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; }
+    .card {
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 28px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, .06);
+    }
+    .card-pad { padding: 22px; }
+    .stat-card {
+      padding: 18px;
+      display: flex;
+      gap: 13px;
+      align-items: center;
+    }
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 16px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .stat-label { color: #64748b; font-size: 14px; }
+    .stat-value { font-size: 30px; font-weight: 950; line-height: 1; margin-top: 4px; }
+    .stat-sub { color: #94a3b8; font-size: 12px; margin-top: 5px; }
+    .unit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .unit-card {
+      text-align: left;
+      border-radius: 26px;
+      padding: 18px;
+      background: rgba(255,255,255,.82);
+      border: 1px solid rgba(255,255,255,.95);
+      min-height: 142px;
+    }
+    .unit-card.active { background: #0f172a; color: #fff; }
+    .unit-title { font-size: 20px; font-weight: 950; margin-bottom: 8px; }
+    .unit-theme { font-size: 14px; color: #64748b; line-height: 1.4; }
+    .unit-card.active .unit-theme { color: #cbd5e1; }
+    .unit-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 22px;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .unit-card.active .unit-meta { color: #e2e8f0; }
+    .rules {
+      grid-template-columns: 2fr 1fr;
+      align-items: stretch;
+      margin-top: 16px;
+    }
+    .rule-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .rule-item { border-radius: 20px; padding: 16px; color: #334155; line-height: 1.6; }
+    .r1 { background: #fff7ed; } .r2 { background: #eff6ff; } .r3 { background: #fff1f2; } .r4 { background: #ecfdf5; }
+    .selected-box {
+      background: #0f172a;
+      color: #fff;
+      border-radius: 28px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .selected-name { font-size: 30px; font-weight: 950; margin: 8px 0; }
+    .selected-theme { color: #cbd5e1; }
+    .quiz-wrap { overflow: hidden; }
+    .progress-bar { height: 12px; background: #e2e8f0; }
+    .progress-inner { height: 100%; width: 0; background: #0f172a; transition: width .25s ease; }
+    .quiz-main { padding: 24px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .chip { border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 800; }
+    .chip-dark { background: #0f172a; color: #fff; }
+    .chip-orange { background: #ffedd5; color: #c2410c; }
+    .chip-blue { background: #dbeafe; color: #1d4ed8; }
+    .work-title { margin-bottom: 18px; }
+    .label { color: #64748b; font-size: 14px; margin-bottom: 4px; }
+    .work-name { font-size: 22px; font-weight: 950; }
+    .author { color: #64748b; font-weight: 500; font-size: 16px; }
+    .lottery-tip {
+      background: linear-gradient(90deg, #fef3c7, #ffedd5);
+      border: 1px solid #fde68a;
+      border-radius: 26px;
+      padding: 18px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .lottery-box {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 26px;
+      padding: 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .ball {
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      font-weight: 950;
+      box-shadow: 0 12px 28px rgba(15,23,42,.24);
+      flex: 0 0 auto;
+    }
+    .question-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 26px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    .question-text {
+      font-size: clamp(24px, 4vw, 34px);
+      line-height: 1.55;
+      font-weight: 950;
+    }
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      border-radius: 26px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      padding: 18px;
+      font-size: 22px;
+      line-height: 1.65;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+    }
+    textarea:focus { box-shadow: 0 0 0 5px #fed7aa; border-color: #fdba74; }
+    textarea:disabled { background: #f8fafc; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    .feedback {
+      margin-top: 18px;
+      border-radius: 26px;
+      padding: 20px;
+      border: 1px solid;
+    }
+    .feedback.ok { background: #ecfdf5; border-color: #bbf7d0; }
+    .feedback.bad { background: #fff1f2; border-color: #fecdd3; }
+    .feedback-title { font-size: 22px; font-weight: 950; margin-bottom: 14px; }
+    .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .answer-card { background: rgba(255,255,255,.82); border-radius: 18px; padding: 14px; }
+    .answer-big { font-size: 18px; font-weight: 850; line-height: 1.6; word-break: break-word; }
+    .highlight-box { background: rgba(255,255,255,.82); border: 1px solid #fee2e2; border-radius: 18px; padding: 14px; }
+    .highlight-text { font-size: 28px; line-height: 2; font-weight: 900; letter-spacing: 1px; }
+    .wrong { color: #dc2626; background: #fee2e2; border-radius: 4px; padding: 0 2px; }
+    .hint {
+      background: #ecfdf5;
+      border: 1px solid #bbf7d0;
+      color: #047857;
+      border-radius: 20px;
+      padding: 14px 16px;
+      font-weight: 850;
+      margin-bottom: 16px;
+    }
+    .flash {
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      color: #a16207;
+      border-radius: 20px;
+      padding: 14px 16px;
+      font-weight: 850;
+      margin-bottom: 16px;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+    }
+    .result-score { font-size: 64px; font-weight: 950; line-height: 1; text-align: right; }
+    .wrong-list { display: grid; gap: 12px; }
+    .wrong-item {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .small-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .small-tag { background: #fff; border-radius: 999px; padding: 5px 9px; color: #64748b; font-size: 12px; font-weight: 800; }
+    .hidden { display: none !important; }
+    @media (max-width: 900px) {
+      .stats, .home-stats, .unit-grid, .rules, .rule-grid { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; }
+      .lottery-tip, .lottery-box, .result-header { flex-direction: column; align-items: stretch; }
+      .answer-grid { grid-template-columns: 1fr; }
+      .result-score { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="badge">✨ 小学语文 · 古诗词默写闯关</div>
+        <h1>语文默写闯关应用</h1>
+        <p class="subtitle">随机出题、逐题批改、错字标红、错题重练、连续答对抽奖。</p>
+      </div>
+      <button id="homeBtn" class="btn btn-white hidden">🏠 返回选择页</button>
+    </header>
+
+    <main id="homeScreen">
+      <section class="grid home-stats">
+        <div class="card stat-card"><div class="stat-icon">📚</div><div><div class="stat-label">题库来源</div><div class="stat-value">7 个单元</div><div class="stat-sub">按附件内容整理</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">✍️</div><div><div class="stat-label">出题模式</div><div class="stat-value">3 种</div><div class="stat-sub">上一句 / 下一句 / 情景默写</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">🎁</div><div><div class="stat-label">奖励规则</div><div class="stat-value">3 连对</div><div class="stat-sub">获得一次抽奖</div></div></div>
+      </section>
+
+      <section class="card card-pad">
+        <h2>📋 选择默写单元</h2>
+        <div id="unitGrid" class="grid unit-grid"></div>
+      </section>
+
+      <section class="grid rules">
+        <div class="card card-pad">
+          <h2>本局规则</h2>
+          <div class="grid rule-grid">
+            <div class="rule-item r1">每个单元自动生成 <b>6–20 道题</b>，每题 1 积分。</div>
+            <div class="rule-item r2">题型随机：默写上一句、下一句、情景对应原文。</div>
+            <div class="rule-item r3">提交后立即批改，错误位置会用红色标出。</div>
+            <div class="rule-item r4">做错的题会进入错题集，结束后可重新闯关。</div>
+          </div>
+        </div>
+        <div class="selected-box">
+          <div>
+            <div class="stat-label">当前选择</div>
+            <div id="selectedName" class="selected-name">第一单元</div>
+            <div id="selectedTheme" class="selected-theme">田园与梅花</div>
+          </div>
+          <button id="startBtn" class="btn btn-white" style="margin-top:24px;">▶️ 开始闯关</button>
+        </div>
+      </section>
+    </main>
+
+    <main id="quizScreen" class="hidden">
+      <section class="grid stats">
+        <div class="card stat-card"><div class="stat-icon">🏆</div><div><div class="stat-label">当前积分</div><div id="scoreStat" class="stat-value">0</div><div class="stat-sub">答对 +1，抽奖可能加减</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">⭐</div><div><div class="stat-label">连续答对</div><div id="streakStat" class="stat-value">0</div><div id="bestStat" class="stat-sub">最高连对 0</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">🎁</div><div><div class="stat-label">抽奖机会</div><div id="lotteryStat" class="stat-value">0</div><div class="stat-sub">每 3 连对 +1 次</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">📖</div><div><div class="stat-label">闯关进度</div><div id="progressStat" class="stat-value">1/6</div><div id="modeStat" class="stat-sub">第一单元</div></div></div>
+      </section>
+
+      <section class="card quiz-wrap">
+        <div class="progress-bar"><div id="progressInner" class="progress-inner"></div></div>
+        <div class="quiz-main">
+          <div class="chips">
+            <span id="roundChip" class="chip chip-dark">第 1 关</span>
+            <span id="modeChip" class="chip chip-orange">情景默写</span>
+            <span id="unitChip" class="chip chip-blue">第一单元</span>
+          </div>
+
+          <div class="work-title">
+            <div class="label">篇目</div>
+            <div class="work-name">《<span id="workTitle"></span>》 <span id="author" class="author"></span></div>
+          </div>
+
+          <div id="lotteryTip" class="lottery-tip hidden">
+            <div>
+              <b>🎁 本题开始前可使用抽奖</b>
+              <div class="subtitle" style="margin-top:5px;">1=提示首字，2=加 1 分，3=扣 1 分。也可以保留到后面的题再用。</div>
+            </div>
+            <button id="useLotteryBtn" class="btn btn-primary">使用一次抽奖</button>
+          </div>
+
+          <div id="lotteryBox" class="lottery-box hidden">
+            <div id="ball" class="ball">1</div>
+            <div style="flex:1;">
+              <div style="font-size:20px;font-weight:950;">抽奖数字球</div>
+              <div class="subtitle" style="margin-top:5px;">数字 1、2、3 正在快速滚动，停止后立即生效。</div>
+              <div id="lotteryMessage" style="margin-top:8px;font-weight:850;color:#c2410c;"></div>
+            </div>
+            <button id="stopLotteryBtn" class="btn btn-orange">停止</button>
+          </div>
+
+          <div id="hintBox" class="hint hidden"></div>
+          <div id="flashBox" class="flash hidden"></div>
+
+          <div class="question-box">
+            <div id="questionTip" class="label"></div>
+            <div id="questionText" class="question-text"></div>
+          </div>
+
+          <textarea id="answerInput" placeholder="请在这里默写答案，可不输入标点，系统会按文字内容批改。"></textarea>
+
+          <div class="actions">
+            <button id="submitBtn" class="btn btn-primary">✅ 提交批改</button>
+            <button id="clearBtn" class="btn btn-white">清空答案</button>
+            <button id="nextBtn" class="btn btn-primary hidden">进入下一题</button>
+          </div>
+
+          <div id="feedback" class="feedback hidden"></div>
+        </div>
+      </section>
+    </main>
+
+    <main id="resultScreen" class="hidden">
+      <section class="card card-pad result-header">
+        <div>
+          <div class="badge" style="background:#0f172a;color:white;">🏆 闯关结算</div>
+          <h2 style="font-size:42px;margin:14px 0 6px;">本轮完成！</h2>
+          <p id="resultSub" class="subtitle">下面是本轮默写表现和错题情况。</p>
+        </div>
+        <div>
+          <div class="stat-label">最终积分</div>
+          <div id="finalScore" class="result-score">0</div>
+        </div>
+      </section>
+
+      <section class="grid stats" style="margin-top:18px;">
+        <div class="card stat-card"><div class="stat-icon">✅</div><div><div class="stat-label">答题总数</div><div id="totalStat" class="stat-value">0</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">❌</div><div><div class="stat-label">错题数量</div><div id="wrongStat" class="stat-value">0</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">⭐</div><div><div class="stat-label">最高连对</div><div id="finalBest" class="stat-value">0</div></div></div>
+        <div class="card stat-card"><div class="stat-icon">🎁</div><div><div class="stat-label">剩余抽奖</div><div id="finalLottery" class="stat-value">0</div></div></div>
+      </section>
+
+      <section class="card card-pad" style="margin-top:18px;">
+        <h2>错题集</h2>
+        <div id="wrongList" class="wrong-list"></div>
+      </section>
+
+      <div class="actions" style="margin-top:18px;">
+        <button id="reviewWrongBtn" class="btn btn-red hidden">🔁 重新做错题</button>
+        <button id="againBtn" class="btn btn-primary">▶️ 再来一局</button>
+        <button id="chooseBtn" class="btn btn-white">🏠 选择其他单元</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const UNITS = [
+      { id:"u1", name:"第一单元", theme:"田园与梅花", works:[
+        { title:"四时田园杂兴（其二十五）", author:"[宋] 范成大", lines:["梅子金黄杏子肥，","麦花雪白菜花稀。","日长篱落无人过，","惟有蜻蜓蛱蝶飞。"], scenes:["初夏时节，枝头的梅子熟透变黄，圆滚滚的杏子饱满诱人。","田野里雪白的荞麦花盛开，油菜花已经开过，变得稀稀拉拉。","白天越来越长，农人们都在田里忙碌，篱笆旁边静悄悄的。","只有蜻蜓和蝴蝶在安静的田园间自在飞舞，显得格外悠闲。"] },
+        { title:"宿新市徐公店", author:"[宋] 杨万里", lines:["篱落疏疏一径深，","树头新绿未成阴。","儿童急走追黄蝶，","飞入菜花无处寻。"], scenes:["乡村小路旁，篱笆稀稀拉拉，一条小路弯弯曲曲伸向远方。","路边的小树刚长出嫩绿的新叶子，还不够浓密，遮不住阳光。","一个活泼的孩子快步奔跑，开心地追逐一只黄色的蝴蝶。","蝴蝶一下子飞进金黄的菜花丛里，孩子怎么找也找不到了。"] },
+        { title:"清平乐·村居", author:"[宋] 辛弃疾", lines:["茅檐低小，溪上青青草。","醉里吴音相媚好，白发谁家翁媪？","大儿锄豆溪东，中儿正织鸡笼。","最喜小儿亡赖，溪头卧剥莲蓬。"], scenes:["溪边有一座低矮小巧的茅草屋，溪水边长满青翠鲜嫩的小草。","屋里传来柔和的吴地方言，两位白发老人一边小酌一边说笑。","大儿子在溪水东边的豆田里认真锄草，二儿子坐在门口编鸡笼。","最让人喜爱的小儿子最顽皮，正悠闲躺在溪边，一边玩一边剥莲蓬吃。"] },
+        { title:"卜算子·咏梅", author:"毛泽东", lines:["风雨送春归，","飞雪迎春到。","已是悬崖百丈冰，","犹有花枝俏。","俏也不争春，","只把春来报。","待到山花烂漫时，","她在丛中笑。"], scenes:["寒风冷雨送走了最后的秋意，冬天正式来临。","漫天雪花飞舞，仿佛在迎接即将到来的春天。","高高的悬崖上结满厚厚的冰，环境十分寒冷恶劣。","在这样严酷的环境里，依然有梅花挺拔开放，格外俏丽。","梅花虽然美丽，却不和春天的百花争抢风光。","它只是默默开放，告诉人们春天快要来了。","等到春天来临，漫山遍野都开满鲜花的时候。","梅花就在万花丛中，安静又欣慰地微笑。"] }
+      ]},
+      { id:"u2", name:"第二单元", theme:"春景赏花", works:[
+        { title:"江畔独步寻花", author:"[唐] 杜甫", lines:["黄师塔前江水东，","春光懒困倚微风。","桃花一簇开无主，","可爱深红爱浅红？"], scenes:["黄师塔前，江水缓缓向东流淌，景色宁静开阔。","春日阳光温暖柔和，让人感到慵懒困倦，轻轻靠着微风小憩。","旁边一丛桃花无人照料，却开得热烈茂盛，十分鲜艳。","这么多美丽的桃花，有深红有浅红，真不知道更喜欢哪一种。"] }
+      ]},
+      { id:"u3", name:"第三单元", theme:"现代诗与诗歌名言", works:[
+        { title:"繁星（七一）", author:"冰心", lines:["这些事——","是永不漫灭的回忆：","月明的园中，","藤萝的叶下，","母亲的膝上。"], scenes:["回忆里的那些美好片段，","一直清晰地留在心里，永远不会忘记。","明亮的月光洒满安静的小院，温柔又安宁。","藤萝枝叶茂密，在月光下投下淡淡的影子。","我依偎在母亲的膝盖上，感受着温暖与安心。"] },
+        { title:"繁星（一三一）", author:"冰心", lines:["大海啊！","哪一颗星没有光？","哪一朵花没有香？","哪一次我的思潮里","没有你波涛的清响？"], scenes:["面对辽阔的大海，我忍不住从心底发出呼唤。","夜空中每一颗星星，都在默默散发着属于自己的光。","每一朵盛开的鲜花，都在悄悄散发着淡淡的清香。","每当我静下心来思考、回忆、感动的时候。","脑海里总会响起大海波浪拍打岸边的清脆声音。"] },
+        { title:"繁星（一五九）", author:"冰心", lines:["母亲啊！","天上的风雨来了，","鸟儿躲到它的巢里；","心中的风雨来了，","我只躲到你的怀里。"], scenes:["亲爱的母亲啊，你是我最温暖的依靠。","当天空乌云密布，刮起大风、下起大雨。","小鸟会急忙飞回自己的巢里躲避风雨。","当我遇到难过、害怕、委屈的事情时。","我只想躲进你的怀抱，获得温暖与安全感。"] },
+        { title:"绿", author:"艾青", lines:["好像绿色的墨水瓶倒翻了，","到处是绿的……","到哪儿去找这么多的绿：","墨绿、浅绿、嫩绿、","翠绿、淡绿、粉绿……","绿得发黑、绿得出奇。","刮的风是绿的，","下的雨是绿的，","流的水是绿的，","阳光也是绿的。","所有的绿集中起来，","挤在一起，","重叠在一起，","静静地交叉在一起。","突然一阵风，","好像舞蹈教练在指挥，","所有的绿就整齐地","按着节拍飘动在一起……"], scenes:["春天一到，大自然就像被人打翻了绿色的墨水瓶，","一眼望去，山川草木全都变成了绿色。","世间到处都是层次丰富的绿色，","深绿、浅绿、嫩绿、翠绿、淡绿、粉绿，","深深浅浅，绿得发亮，绿得奇妙。","深深浅浅，绿得发亮，绿得奇妙。","春风吹过，带着绿意；","春雨落下，染着绿意；","溪水流动，映着绿意；","连照在身上的阳光，都透着淡淡的绿色。","世间所有的绿色都聚到一起，","紧紧地挨在一起，","一层叠着一层，","安静地交织在一起。","忽然一阵风吹过，","就像有位舞蹈教练在轻轻指挥，","所有的绿色仿佛都听懂了号令，","整齐地跟着节奏一起飘动。"] },
+        { title:"在天晴了的时候", author:"戴望舒", lines:["在天晴了的时候，","该到小径中去走走：","给雨润过的泥路，","一定是凉爽又温柔；","炫耀着新绿的小草，","已一下子洗净了尘垢；","不再胆怯的小白菊，","慢慢地抬起它们的头，","试试寒，试试暖，","然后一瓣瓣地绽透；","抖去水珠的凤蝶儿，","在木叶间自在闲游，","把它的饰彩的智慧书页，","曝着阳光一开一收。","到小径中去走走吧，","在天晴了的时候：","赤着脚，携着手，","踏着新泥，涉过溪流。","新阳推开了阴霾了，","溪水在温风中晕皱，","看山间移动的暗绿——","云的脚迹——它也在闲游。"], scenes:["一场雨过后，天空放晴，","最适合到郊外的小路上散步放松。","被雨水打湿的泥土小路，","踩上去软软的，清凉又舒服。","小草换上鲜亮的绿衣裳，","上面的尘土被雨水冲刷得干干净净。","原本害羞的小白菊，","慢慢抬起娇嫩的脸庞，","先感受一下气温冷暖，","然后把花瓣完全舒展开放。","凤蝶儿抖掉翅膀上的雨珠，","在树叶之间轻松飞舞，","它彩色斑斓的翅膀，","就像书页一样，在阳光下一开一合。","天晴的时候，快去小路上走走，","天晴的时候，快去小路上走走，","光着脚丫，和伙伴手牵着手，","踩着湿润的新泥，慢慢走过浅浅的溪水。","崭新的太阳驱散了所有乌云，","温暖的风让溪水泛起层层涟漪，","看山间那片慢慢移动的深绿影子，","那是云朵走过的痕迹，也在悠闲游荡。"] },
+        { title:"日积月累·关于诗歌的名言", author:"朱光潜 / 艾青 / 华兹华斯", lines:["诗和音乐一样，生命全在节奏。","诗是人类向未来所寄发的信息，诗给人类以朝向理想的勇气。","诗是强烈感情的自然流露，它源于宁静中回忆起来的情感。"], scenes:["读诗时抑扬顿挫、长短相间，就像唱歌有节拍，读起来顺口好听，这就是节奏的魅力。","在迷茫、困难时，读一首充满力量的诗，能让人重新鼓起勇气，向着目标前进。","安静时回忆往事，心里的感动、思念、欢喜，自然变成诗句，真实又动人。"] }
+      ]},
+      { id:"u4", name:"第四单元", theme:"劳动与奉献", works:[
+        { title:"蜂", author:"[唐] 罗隐", lines:["不论平地与山尖，","无限风光尽被占。","采得百花成蜜后，","为谁辛苦为谁甜？"], scenes:["蜜蜂飞到平坦的田野，也飞到高高的山巅，","凡是鲜花盛开、风景优美的地方，都有它们忙碌的身影。","它们在千万朵花中采蜜，辛辛苦苦酿成甜甜的蜂蜜，","它们这么辛劳，到底是为谁付出，为谁带来甜蜜呢？"] }
+      ]},
+      { id:"u6", name:"第六单元", theme:"勤学与孤高", works:[
+        { title:"囊萤夜读", author:"文言文", lines:["胤恭勤不倦，博学多通。","家贫不常得油，夏月则练囊盛数十萤火以照书，","以夜继日焉。"], scenes:["车胤从小就非常勤奋，从不懈怠，因此学识十分广博。","因为家里穷，夜里常常没有灯油照明，夏天他就用薄绢做袋子，捉几十只萤火虫装进去照亮书本，","就这样日夜不停地坚持读书学习。"] },
+        { title:"独坐敬亭山", author:"[唐] 李白", lines:["众鸟高飞尽，","孤云独去闲。","相看两不厌，","只有敬亭山。"], scenes:["天空中一群群鸟儿越飞越高，最后全都消失不见。","天上唯一的一片孤云，也慢悠悠地飘向远方。","我静静地看着敬亭山，敬亭山也仿佛在看着我。","在这安静的天地间，只有眼前的敬亭山陪伴着我。"] }
+      ]},
+      { id:"u7", name:"第七单元", theme:"品格与边塞", works:[
+        { title:"芙蓉楼送辛渐", author:"[唐] 王昌龄", lines:["寒雨连江夜入吴，","平明送客楚山孤。","洛阳亲友如相问，","一片冰心在玉壶。"], scenes:["寒冷的雨夜，雨水和江水连成一片，笼罩着吴地。","天亮的时候送别好友，只留下楚山孤零零地立在远方。","如果洛阳的亲戚朋友问起我现在的境况。","请告诉他们，我的内心依然纯洁清白，像冰放在玉壶里一样。"] },
+        { title:"塞下曲", author:"[唐] 卢纶", lines:["月黑雁飞高，","单于夜遁逃。","欲将轻骑逐，","大雪满弓刀。"], scenes:["没有月亮的黑夜特别黑，大雁突然受惊向高空飞去。","单于带领军队，想趁着黑夜悄悄逃走。","将军发现后，立刻准备带领轻骑兵去追击。","这时漫天大雪纷飞，很快落满了战士的弓箭和战刀。"] },
+        { title:"墨梅", author:"[元] 王冕", lines:["我家洗砚池头树，","朵朵花开淡墨痕。","不要人夸好颜色，","只留清气满乾坤。"], scenes:["我家洗砚用的池塘边，长着一棵挺拔的梅树。","每一朵开放的梅花，颜色淡雅，像用淡墨点染过。","它并不需要别人来夸赞它的颜色有多美丽。","只愿把清淡高雅的香气，洒满整个天地之间。"] },
+        { title:"日积月累·励志名言", author:"《周易》/《老子》/《论语》/《孟子》", lines:["天行健，君子以自强不息。","胜人者有力，自胜者强。","不怨天，不尤人。","生于忧患而死于安乐。"], scenes:["天空永远刚健运行，从不停歇；人也应像天一样，不断努力，永不停步。","打败别人只是有力气；能战胜自己的懒惰、胆小、坏习惯，才是真强大。","遇到挫折不埋怨上天，不怪罪别人，先反思自己，积极改进。","困难能让人警醒奋斗；安逸享受容易让人松懈退步，要居安思危。"] }
+      ]},
+      { id:"u8", name:"第八单元", theme:"劝学名言", works:[
+        { title:"日积月累·劝学名言", author:"日积月累", lines:["少年不知勤学苦，老来方知读书迟。","一日读书一日功，一日不读十日空。","学习不怕根底浅，只要迈步总不迟。","书山有路勤为径，学海无涯苦作舟。"], scenes:["年少时总觉得时间很多，不认真读书；到老了才后悔，想学也来不及。","每天读书都在积累知识；停一天不读，之前的努力就会白白浪费。","哪怕现在成绩不好、基础薄弱，只要肯开始努力，慢慢就会进步。","想学好知识，必须靠勤奋；想在知识海洋里前进，必须肯吃苦。"] }
+      ]}
+    ];
+
+    const punctuationReg = /[\s，。？！、；：,.!?;:“”"'‘’—\-……·（）()《》<>【】\[\]]/g;
+    const $ = id => document.getElementById(id);
+    const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+    const normalize = text => String(text || "").replace(punctuationReg, "").trim();
+
+    let state = {
+      screen: "home",
+      selectedUnit: "u1",
+      questions: [],
+      current: 0,
+      submitted: false,
+      isCorrect: false,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      lotteryChances: 0,
+      usedRewardThisQuestion: false,
+      wrongList: [],
+      reviewMode: false,
+      ball: 1,
+      rolling: false,
+      timer: null,
+      hint: "",
+      flash: ""
+    };
+
+    function getWorks(unitId) {
+      if (unitId === "all") return UNITS.flatMap(u => u.works.map(w => ({ ...w, unitName: u.name })));
+      const unit = UNITS.find(u => u.id === unitId);
+      return unit ? unit.works.map(w => ({ ...w, unitName: unit.name })) : [];
+    }
+
+    function getSelectedInfo() {
+      if (state.selectedUnit === "all") return { name: "全单元综合测", theme: "全部内容随机混合" };
+      return UNITS.find(u => u.id === state.selectedUnit);
+    }
+
+    function buildCandidateQuestions(unitId) {
+      const candidates = [];
+      getWorks(unitId).forEach((work, wi) => {
+        work.lines.forEach((line, idx) => {
+          if (work.scenes && work.scenes[idx]) {
+            candidates.push({
+              id: `${work.unitName}-${work.title}-${idx}-scene`,
+              mode: "情景默写",
+              prompt: work.scenes[idx],
+              answer: line,
+              title: work.title,
+              author: work.author,
+              unitName: work.unitName,
+              workIndex: wi,
+              tip: "根据一句情景描述，默写对应原文。"
+            });
+          }
+          if (idx > 0) {
+            candidates.push({
+              id: `${work.unitName}-${work.title}-${idx}-prev`,
+              mode: "补写上一句",
+              prompt: line,
+              answer: work.lines[idx - 1],
+              title: work.title,
+              author: work.author,
+              unitName: work.unitName,
+              workIndex: wi,
+              tip: "根据给出的下句，默写它的上一句。"
+            });
+          }
+          if (idx < work.lines.length - 1) {
+            candidates.push({
+              id: `${work.unitName}-${work.title}-${idx}-next`,
+              mode: "补写下一句",
+              prompt: line,
+              answer: work.lines[idx + 1],
+              title: work.title,
+              author: work.author,
+              unitName: work.unitName,
+              workIndex: wi,
+              tip: "根据给出的上句，默写它的下一句。"
+            });
+          }
+        });
+      });
+      return candidates;
+    }
+
+    function buildSessionQuestions(unitId) {
+      const candidates = buildCandidateQuestions(unitId);
+      const target = unitId === "all" ? 20 : Math.min(20, Math.max(6, candidates.length));
+      const byWork = new Map();
+      candidates.forEach(q => {
+        const key = `${q.unitName}-${q.title}`;
+        if (!byWork.has(key)) byWork.set(key, []);
+        byWork.get(key).push(q);
+      });
+      let chosen = [];
+      Array.from(byWork.values()).forEach(group => chosen.push(shuffle(group)[0]));
+      chosen = shuffle(chosen).slice(0, target);
+      const used = new Set(chosen.map(q => q.id));
+      const rest = shuffle(candidates.filter(q => !used.has(q.id)));
+      while (chosen.length < target && rest.length) chosen.push(rest.pop());
+      while (chosen.length < target && candidates.length) {
+        const q = candidates[Math.floor(Math.random() * candidates.length)];
+        chosen.push({ ...q, id: `${q.id}-repeat-${chosen.length}` });
+      }
+      return shuffle(chosen).map((q, i) => ({ ...q, roundNo: i + 1 }));
+    }
+
+    function setScreen(screen) {
+      state.screen = screen;
+      $("homeScreen").classList.toggle("hidden", screen !== "home");
+      $("quizScreen").classList.toggle("hidden", screen !== "quiz");
+      $("resultScreen").classList.toggle("hidden", screen !== "result");
+      $("homeBtn").classList.toggle("hidden", screen === "home");
+    }
+
+    function renderUnits() {
+      const grid = $("unitGrid");
+      grid.innerHTML = "";
+      const cards = UNITS.map(u => {
+        const lineCount = u.works.reduce((n,w)=>n+w.lines.length,0);
+        return { ...u, lineCount, workCount: u.works.length };
+      });
+      cards.push({ id:"all", name:"全单元综合测", theme:"从所有单元随机混合出题", lineCount:"全部", workCount:"全部" });
+      cards.forEach(u => {
+        const btn = document.createElement("button");
+        btn.className = "unit-card" + (state.selectedUnit === u.id ? " active" : "");
+        btn.innerHTML = `<div class="unit-title">${u.name}</div><div class="unit-theme">${u.theme}</div><div class="unit-meta"><span>${u.workCount} 篇/组</span><span>${u.lineCount} 句</span></div>`;
+        btn.onclick = () => {
+          state.selectedUnit = u.id;
+          renderUnits();
+          renderSelected();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderSelected() {
+      const info = getSelectedInfo();
+      $("selectedName").textContent = info.name;
+      $("selectedTheme").textContent = info.theme;
+    }
+
+    function startGame(reviewQuestions) {
+      state.questions = reviewQuestions || buildSessionQuestions(state.selectedUnit);
+      state.current = 0;
+      state.submitted = false;
+      state.isCorrect = false;
+      state.score = reviewQuestions ? state.score : 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.lotteryChances = reviewQuestions ? state.lotteryChances : 0;
+      state.usedRewardThisQuestion = false;
+      state.wrongList = reviewQuestions ? [] : [];
+      state.reviewMode = !!reviewQuestions;
+      state.hint = "";
+      state.flash = "";
+      if (state.timer) clearInterval(state.timer);
+      state.rolling = false;
+      setScreen("quiz");
+      renderQuiz();
+    }
+
+    function renderStats() {
+      const qCount = state.questions.length || 1;
+      const done = state.current + (state.submitted ? 1 : 0);
+      $("scoreStat").textContent = state.score;
+      $("streakStat").textContent = state.streak;
+      $("bestStat").textContent = `最高连对 ${state.bestStreak}`;
+      $("lotteryStat").textContent = state.lotteryChances;
+      $("progressStat").textContent = `${state.current + 1}/${state.questions.length}`;
+      $("modeStat").textContent = state.reviewMode ? "错题重练中" : getSelectedInfo().name;
+      $("progressInner").style.width = `${Math.round(done / qCount * 100)}%`;
+    }
+
+    function renderQuiz() {
+      const q = state.questions[state.current];
+      if (!q) return;
+      renderStats();
+      $("roundChip").textContent = `第 ${state.current + 1} 关`;
+      $("modeChip").textContent = q.mode;
+      $("unitChip").textContent = q.unitName;
+      $("workTitle").textContent = q.title;
+      $("author").textContent = q.author;
+      $("questionTip").textContent = q.tip;
+      $("questionText").textContent = q.prompt;
+      $("answerInput").value = "";
+      $("answerInput").disabled = false;
+      $("submitBtn").classList.remove("hidden");
+      $("clearBtn").disabled = false;
+      $("nextBtn").classList.add("hidden");
+      $("feedback").classList.add("hidden");
+      $("feedback").innerHTML = "";
+      renderRewardAreas();
+    }
+
+    function renderRewardAreas() {
+      const q = state.questions[state.current];
+      $("lotteryTip").classList.toggle("hidden", !(state.lotteryChances > 0 && !state.submitted && !state.usedRewardThisQuestion));
+      $("lotteryBox").classList.toggle("hidden", !(state.rolling || (state.usedRewardThisQuestion && !state.submitted)));
+      $("ball").textContent = state.ball;
+      $("stopLotteryBtn").classList.toggle("hidden", !state.rolling);
+      $("lotteryMessage").textContent = state.flash || "";
+      $("hintBox").classList.toggle("hidden", !state.hint);
+      $("hintBox").textContent = state.hint;
+      $("flashBox").classList.toggle("hidden", !state.flash || state.rolling || !state.submitted);
+      $("flashBox").textContent = state.flash;
+    }
+
+    function submitAnswer() {
+      const q = state.questions[state.current];
+      const userAnswer = $("answerInput").value;
+      if (!userAnswer.trim()) return;
+      const ok = normalize(userAnswer) === normalize(q.answer);
+      state.submitted = true;
+      state.isCorrect = ok;
+      if (ok) {
+        state.score += 1;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        if (state.streak > 0 && state.streak % 3 === 0) {
+          state.lotteryChances += 1;
+          state.flash = "连续答对 3 题，获得 1 次抽奖机会！";
+        } else {
+          state.flash = "";
+        }
+      } else {
+        state.streak = 0;
+        state.flash = "";
+        state.wrongList.push({ ...q, userAnswer });
+      }
+      $("answerInput").disabled = true;
+      $("submitBtn").classList.add("hidden");
+      $("clearBtn").disabled = true;
+      $("nextBtn").classList.remove("hidden");
+      $("nextBtn").textContent = state.current >= state.questions.length - 1 ? "查看结算" : "进入下一题";
+      renderStats();
+      renderRewardAreas();
+      renderFeedback(userAnswer, ok, q);
+    }
+
+    function renderFeedback(userAnswer, ok, q) {
+      const box = $("feedback");
+      box.className = "feedback " + (ok ? "ok" : "bad");
+      const title = ok ? "✅ 回答正确，积分 +1！" : "❌ 回答有误，已加入错题集。";
+      let html = `<div class="feedback-title">${title}</div>`;
+      if (!ok) html += renderHighlight(userAnswer, q.answer);
+      html += `<div class="answer-grid"><div class="answer-card"><div class="label">你的答案</div><div class="answer-big">${escapeHtml(userAnswer || "未填写")}</div></div><div class="answer-card"><div class="label">正确答案</div><div class="answer-big">${escapeHtml(q.answer)}</div></div></div>`;
+      box.innerHTML = html;
+      box.classList.remove("hidden");
+    }
+
+    function renderHighlight(userAnswer, correctAnswer) {
+      const user = normalize(userAnswer);
+      const correct = normalize(correctAnswer);
+      let html = "";
+      Array.from(correct).forEach((ch, i) => {
+        html += `<span class="${user[i] !== ch ? "wrong" : ""}">${escapeHtml(ch)}</span>`;
+      });
+      if (user.length > correct.length) html += `<span class="wrong"> 多写：${escapeHtml(user.slice(correct.length))}</span>`;
+      return `<div class="highlight-box"><div class="label">错字定位：红色表示该位置需要修改或补写</div><div class="highlight-text">${html}</div></div>`;
+    }
+
+    function nextQuestion() {
+      if (state.current >= state.questions.length - 1) {
+        renderResult();
+        setScreen("result");
+        return;
+      }
+      state.current += 1;
+      state.submitted = false;
+      state.isCorrect = false;
+      state.usedRewardThisQuestion = false;
+      state.hint = "";
+      state.flash = "";
+      if (state.timer) clearInterval(state.timer);
+      state.rolling = false;
+      renderQuiz();
+    }
+
+    function useLottery() {
+      if (state.lotteryChances <= 0 || state.usedRewardThisQuestion || state.submitted || state.rolling) return;
+      state.lotteryChances -= 1;
+      state.usedRewardThisQuestion = true;
+      state.rolling = true;
+      state.flash = "数字球正在滚动，点击停止获得奖励或惩罚。";
+      state.timer = setInterval(() => {
+        state.ball = Math.floor(Math.random() * 3) + 1;
+        renderRewardAreas();
+      }, 90);
+      renderStats();
+      renderRewardAreas();
+    }
+
+    function stopLottery() {
+      if (!state.rolling) return;
+      clearInterval(state.timer);
+      state.rolling = false;
+      const final = state.ball;
+      const q = state.questions[state.current];
+      if (final === 1) {
+        const first = normalize(q.answer)[0] || "";
+        state.hint = `提示：本题答案第一个字是「${first}」`;
+        state.flash = "抽中 1：获得首字提示！";
+      } else if (final === 2) {
+        state.score += 1;
+        state.flash = "抽中 2：积分 +1！";
+      } else {
+        state.score = Math.max(0, state.score - 1);
+        state.flash = "抽中 3：积分 -1。继续加油！";
+      }
+      renderStats();
+      renderRewardAreas();
+    }
+
+    function renderResult() {
+      $("resultSub").textContent = state.reviewMode ? "这是错题重练结果。" : "下面是本轮默写表现和错题情况。";
+      $("finalScore").textContent = state.score;
+      $("totalStat").textContent = state.questions.length;
+      $("wrongStat").textContent = state.wrongList.length;
+      $("finalBest").textContent = state.bestStreak;
+      $("finalLottery").textContent = state.lotteryChances;
+      const list = $("wrongList");
+      list.innerHTML = "";
+      if (state.wrongList.length === 0) {
+        list.innerHTML = `<div class="hint">太棒了，本轮没有错题！</div>`;
+      } else {
+        state.wrongList.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "wrong-item";
+          div.innerHTML = `<div class="small-tags"><span class="small-tag">${escapeHtml(item.unitName)}</span><span class="small-tag">《${escapeHtml(item.title)}》</span><span class="small-tag">${escapeHtml(item.mode)}</span></div><div><b>题目：</b>${escapeHtml(item.prompt)}</div><div style="margin-top:8px;color:#64748b;"><b>你的答案：</b>${escapeHtml(item.userAnswer || "未填写")}</div><div style="margin-top:5px;font-weight:950;"><b>正确答案：</b>${escapeHtml(item.answer)}</div>`;
+          list.appendChild(div);
+        });
+      }
+      $("reviewWrongBtn").classList.toggle("hidden", state.wrongList.length === 0);
+    }
+
+    function reviewWrong() {
+      const review = state.wrongList.map((item, idx) => ({ ...item, id: `${item.id}-wrong-${idx}` }));
+      state.reviewMode = true;
+      startGame(review);
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>'"]/g, s => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "'":"&#39;", '"':"&quot;" }[s]));
+    }
+
+    $("startBtn").onclick = () => startGame();
+    $("homeBtn").onclick = () => { setScreen("home"); renderUnits(); renderSelected(); };
+    $("chooseBtn").onclick = () => { setScreen("home"); renderUnits(); renderSelected(); };
+    $("againBtn").onclick = () => startGame();
+    $("submitBtn").onclick = submitAnswer;
+    $("clearBtn").onclick = () => { $("answerInput").value = ""; $("answerInput").focus(); };
+    $("nextBtn").onclick = nextQuestion;
+    $("useLotteryBtn").onclick = useLottery;
+    $("stopLotteryBtn").onclick = stopLottery;
+    $("reviewWrongBtn").onclick = reviewWrong;
+
+    renderUnits();
+    renderSelected();
+    setScreen("home");
+  </script>
+</body>
+</html>
